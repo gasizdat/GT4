@@ -3,7 +3,7 @@ name: Close fixed issues
 # GitHub closes the issues a PR body names with a closing keyword only when the PR merges into the
 # default branch, so a PR merged into a feature branch would leave them open until the feature lands.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
