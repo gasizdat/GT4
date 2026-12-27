@@ -204,7 +204,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       # Restore warns about vulnerable packages but not deprecated ones, hence the separate query.
-      # Only direct references count: a transitive one can't be replaced from here.
+      # For deprecation only direct references count: a transitive one can't be replaced from here.
       - name: Check for vulnerable and deprecated packages
         run: |
           $failed = @()
