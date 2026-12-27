@@ -38,7 +38,7 @@ jobs:
       # references. Building once for all five test projects is why they share a job: each ran ~45s of
       # setup and its own overlapping build when they had a runner apiece, for ~2 minutes of tests.
       - name: Build
-        run: dotnet build GT4.CI.slnf --configuration Release "-warnaserror:CS0618,CS0612,NETSDK1138,NETSDK1202"
+        run: dotnet build GT4.CI.slnf --configuration Release "-warnaserror:CS0618,CS0612,CA1422,NETSDK1138,NETSDK1202"
 
       - name: Test
         run: |
@@ -103,7 +103,7 @@ jobs:
       # only run on physical hardware). Building the filter rather than the test project alone costs
       # nothing here and gates AppWinOnly, which no other job compiles.
       - name: Build GT4.UI.App.DeviceTests
-        run: dotnet build GT4.CI.Windows.slnf --configuration Release --framework net10.0-windows10.0.19041.0 "-warnaserror:CS0618,CS0612,NETSDK1138,NETSDK1202"
+        run: dotnet build GT4.CI.Windows.slnf --configuration Release --framework net10.0-windows10.0.19041.0 "-warnaserror:CS0618,CS0612,CA1422,NETSDK1138,NETSDK1202"
 
       - name: Test GT4.UI.App.DeviceTests
         # The DeviceRunners CLI can exit non-zero from a native WinUI teardown race -- the spawned
@@ -208,12 +208,14 @@ jobs:
       - name: Check for vulnerable and deprecated packages
         run: |
           $failed = @()
-          foreach ($filter in 'GT4.CI.slnf', 'GT4.CI.Windows.slnf') {
-            dotnet restore $filter "-warnaserror:NU1901,NU1902,NU1903,NU1904"
-            if ($LASTEXITCODE -ne 0) { $failed += "$filter restore"; continue }
+          # ModelExport is a dev tool that neither filter builds, so it is named on its own.
+          $targets = 'GT4.CI.slnf', 'GT4.CI.Windows.slnf', 'Tools\GT4.Tools.ModelExport\GT4.Tools.ModelExport.csproj'
+          foreach ($target in $targets) {
+            dotnet restore $target "-warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904"
+            if ($LASTEXITCODE -ne 0) { $failed += "$target restore" }
 
-            $json = dotnet package list --project $filter --deprecated --format json --no-restore | Out-String
-            if ($LASTEXITCODE -ne 0) { Write-Host $json; $failed += "$filter package list"; continue }
+            $json = dotnet package list --project $target --deprecated --format json --no-restore | Out-String
+            if ($LASTEXITCODE -ne 0) { Write-Host $json; $failed += "$target package list"; continue }
 
             $report = $json | ConvertFrom-Json
             foreach ($project in $report.projects) {
